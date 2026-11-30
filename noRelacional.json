@@ -1,0 +1,6 @@
+{ "estudiantes": {
+    "nombre": "Juan",
+    "code": "12345",
+    "hobbies": ["futbol", "lectura", "programacion"]
+
+} }

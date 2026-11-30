@@ -1,0 +1,59 @@
+# Taller de bases de datos distribuidas en MongoDB
+
+Esta carpeta adapta el dataset y las consultas del repositorio SQL `DistribuidasTaller1` al esquema vigente: `ESTUDIANTE(id,nombre,edad,codigo)`, `HOBBY`, `RECOMPENSA` y `REALIZACION_HOBBY`. Ya no existe `ESTUDIANTE_HOBBY` ni `correo_electronico`. Los CSV incluidos son una copia del dataset fuente (500 estudiantes, 40 hobbies, 40 recompensas y 2.000 realizaciones).
+
+El modelo Mongo conserva `hobbies` y `recompensas` como catálogos. Cada estudiante contiene un arreglo de hobbies realizados y, dentro de cada hobby, las realizaciones con fecha y recompensa. El nombre del hobby y los datos de recompensa se duplican en los documentos para simplificar las lecturas; cambios en los catálogos requieren actualizar esas copias. Los identificadores de las cuatro entidades siguen siendo los del SQL.
+
+## Arranque
+
+Desde esta carpeta:
+
+```bash
+docker compose up -d
+docker compose exec -T mongo1 mongosh --quiet /work/iniciar_replica.mongodb.js
+docker compose exec -T mongo1 mongosh --quiet --eval 'while (!db.hello().isWritablePrimary) sleep(500); printjson(rs.status().members.map(m => ({name:m.name,state:m.stateStr})))'
+docker compose exec -T mongo1 mongosh --quiet /work/cargar_datos.mongodb.js
+```
+
+El script de carga elimina y vuelve a crear **solo** `estudiantes`, `hobbies` y `recompensas` de la base `hobbies_mongo`; úsalo para reiniciar los experimentos. No ejecutes al mismo tiempo el Compose antiguo de la carpeta raíz `Hobbies`: también ocupa el puerto 27018. Los volúmenes de este Compose son independientes y no se suben a Git.
+
+## Consultas
+
+```bash
+docker compose exec -T mongo1 mongosh --quiet /work/consultas.mongodb.js
+```
+
+Las 16 secciones del archivo corresponden, por número, a las 16 consultas de `DistribuidasTaller1/consultas.sql`: búsquedas, hobbies por estudiante, realizaciones, totales por estudiante/hobby/recompensa/fecha, promedio y filtros. La consulta 5 cuenta hobbies con al menos una realización; la 6 incluye estudiantes sin realizaciones. Las fechas se almacenan como UTC y el rango de septiembre usa límite superior exclusivo.
+
+## Experimento 1: escritura visible en otros nodos
+
+Conecta al primario `mongo1` y crea los documentos de prueba:
+
+```bash
+docker compose exec -T mongo1 mongosh --quiet --eval 'db.getSiblingDB("hobbies_mongo").estudiantes.insertOne({_id:1000,nombre:"Prueba Nodo 1",edad:25,codigo:"20261010001",hobbies:[]})'
+docker compose exec -T mongo2 mongosh --quiet --eval 'db.getMongo().setReadPref("secondary"); printjson(db.getSiblingDB("hobbies_mongo").estudiantes.findOne({_id:1000}))'
+docker compose exec -T mongo1 mongosh --quiet --eval 'db.getSiblingDB("hobbies_mongo").estudiantes.insertOne({_id:2000,nombre:"Prueba Nodo 2",edad:27,codigo:"20261010002",hobbies:[]})'
+docker compose exec -T mongo3 mongosh --quiet --eval 'db.getMongo().setReadPref("secondary"); db.getSiblingDB("hobbies_mongo").estudiantes.find({_id:{$in:[1000,2000]}}).forEach(printjson)'
+docker compose exec -T mongo1 mongosh --quiet --eval 'db.getSiblingDB("hobbies_mongo").estudiantes.deleteMany({_id:{$in:[1000,2000]}})'
+```
+
+MongoDB replica desde el primario a los secundarios de forma asíncrona: si una lectura inmediata aún no encuentra el dato, repítela tras unos instantes. A diferencia de CockroachDB, el secundario no acepta escrituras normales; la segunda inserción se envía al primario y luego se verifica en el tercero.
+
+## Experimento 2: campo país y hobbies por país
+
+```bash
+docker compose exec -T mongo1 mongosh --quiet /work/experimento_pais.mongodb.js
+docker compose exec -T mongo2 mongosh --quiet --readPreference secondary /work/consultas_pais.mongodb.js
+```
+
+Mongo no necesita `ALTER TABLE`: `updateMany` agrega `pais` a los documentos. El validador permite ese campo. `consultas_pais.mongodb.js` incluye todos los empates del hobby más popular por país, como `hobbies_por_pais.sql`. Para limpiar: `docker compose exec -T mongo1 mongosh --quiet --eval 'db.getSiblingDB("hobbies_mongo").estudiantes.updateMany({},{$unset:{pais:""}})'`.
+
+## Experimento 3: tolerancia a fallos
+
+Confirma `rs.status()` con los tres nodos. Ejecuta una consulta desde `mongo2` con `--readPreference secondary`. Detén `mongo3` con `docker compose stop mongo3` y repite la consulta; una escritura en `mongo1` también debe seguir funcionando después de la elección/estabilización. Detén `mongo2`: con un solo miembro no hay mayoría para elegir primario, así que las escrituras con reconocimiento de mayoría no pueden confirmarse. Restaura con `docker compose start mongo2 mongo3` y espera a que `rs.status()` marque los tres miembros sanos. Las lecturas directas a secundarios pueden seguir respondiendo sin mayoría; eso no prueba disponibilidad de escrituras.
+
+## Experimento 4: rendimiento
+
+Compara la **misma** agregación de `consultas.mongodb.js` (por ejemplo, consulta 9) en un nodo aislado y en el replica set de tres miembros, con el mismo dataset e índices. Haz al menos 5 corridas de calentamiento y 30 medidas por escenario; anota mediana y percentil 95, hardware y versión de MongoDB. `explain("executionStats")` ayuda a registrar documentos examinados. Un replica set replica datos, pero una consulta dirigida al primario no se reparte automáticamente entre nodos; no se debe presentar como mejora de rendimiento por paralelismo. Para comparar lecturas concurrentes, reparte clientes entre secundarios explícitamente y reporta también el coste de replicación de escrituras.
+
+El archivo `../Hobbies.mongodb.js` se conserva como avance histórico del esquema anterior (correo y tabla intermedia); no corresponde al dataset actual.

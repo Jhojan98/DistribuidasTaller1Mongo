@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>SQL vs NoSQL · Documentación Técnica y Comparativa</title>
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
+  <meta name="description" content="Guía técnica y comparativa entre SQL (PostgreSQL) y NoSQL (MongoDB) para Bases de Datos Distribuidas, con el caso de estudio Hobbies.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
+
+  <!-- Tipografía: IBM Plex, la casa donde nació el modelo relacional (Codd, 1970) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+
+  <!-- Tema base de Docsify + resaltado de sintaxis + KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docsify@4/lib/themes/vue.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+
+  <!-- Identidad visual del portal (debe cargar al final) -->
+  <link rel="stylesheet" href="custom.css">
+
+  <!-- Tema inicial antes del primer pintado (evita destello) -->
+  <script>
+    (function () {
+      var theme;
+      try {
+        theme = localStorage.getItem('docs-theme') ||
+          (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      } catch (e) {
+        theme = 'light';
+      }
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+</head>
+<body>
+  <div id="app">Cargando documentación…</div>
+
+  <!-- Control de tema: botón flotante, esquina inferior derecha -->
+  <button id="theme-toggle" type="button" aria-label="Activar tema oscuro" title="Cambiar tema">
+    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.6 8.6 0 1 0 10.7 10.7z"/>
+    </svg>
+    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="4.4"/>
+      <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/>
+    </svg>
+    <span class="sr-only">Cambiar entre tema claro y oscuro</span>
+  </button>
+
+  <script>
+    window.$docsify = {
+      name: 'SQL vs NoSQL',
+      repo: '',
+      loadSidebar: true,
+      loadNavbar: true,
+      subMaxLevel: 2,
+      auto2top: true,
+      coverpage: true,
+      executeScript: true,
+      search: {
+        maxAge: 86400000,
+        paths: 'auto',
+        placeholder: 'Buscar en la documentación',
+        noData: 'Sin resultados. Prueba con otro término.',
+        depth: 4
+      },
+      tabs: {
+        persist: true,
+        sync: true,
+        theme: 'classic',
+        tabComments: true,
+        tabHeadings: true
+      },
+      copyCode: {
+        buttonText: 'Copiar',
+        errorText: 'Error al copiar',
+        successText: 'Copiado'
+      },
+      pagination: {
+        previousText: 'Anterior',
+        nextText: 'Siguiente',
+        crossChapter: true
+      }
+    };
+  </script>
+
+  <!-- Núcleo de Docsify -->
+  <script src="https://cdn.jsdelivr.net/npm/docsify@4/lib/docsify.min.js"></script>
+
+  <!-- Plugins -->
+  <script src="https://cdn.jsdelivr.net/npm/docsify@4/lib/plugins/search.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify-copy-code@2/dist/docsify-copy-code.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify-tabs@1/dist/docsify-tabs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify-pagination@2/dist/docsify-pagination.min.js"></script>
+
+  <!-- Fórmulas matemáticas (KaTeX) -->
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script>
+    // docsify-katex requiere marked v3, pero Docsify expone su propio marked (v4)
+    // en window.marked y el plugin de búsqueda depende de él (usa cells, no rows).
+    // Guardamos la instancia de Docsify para restaurarla tras cargar el plugin.
+    window.__docsifyMarked = window.marked;
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@3.0.8/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify-katex@latest/dist/docsify-katex.js"></script>
+  <script>
+    if (window.__docsifyMarked) {
+      window.marked = window.__docsifyMarked;
+      delete window.__docsifyMarked;
+    }
+  </script>
+
+  <!-- Diagramas Mermaid, con paleta alineada al tema -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    (function () {
+      var base = {
+        fontFamily: "'IBM Plex Sans', sans-serif",
+        fontSize: '14px'
+      };
+
+      var light = Object.assign({}, base, {
+        darkMode: false,
+        background: '#ffffff',
+        primaryColor: '#ffffff',
+        mainBkg: '#ffffff',
+        primaryBorderColor: '#aeb6c2',
+        nodeBorder: '#aeb6c2',
+        primaryTextColor: '#1d222b',
+        textColor: '#1d222b',
+        titleColor: '#1d222b',
+        lineColor: '#6a7482',
+        edgeLabelBackground: '#f5f6f8',
+        secondaryColor: '#eef1f4',
+        tertiaryColor: '#f5f6f8',
+        clusterBkg: '#f0f2f5',
+        clusterBorder: '#dfe3e9',
+        noteBkgColor: '#f0f2f5',
+        noteTextColor: '#1d222b',
+        noteBorderColor: '#c8cfd8'
+      });
+
+      var dark = Object.assign({}, base, {
+        darkMode: true,
+        background: '#131820',
+        primaryColor: '#1b212b',
+        mainBkg: '#1b212b',
+        primaryBorderColor: '#3d4856',
+        nodeBorder: '#3d4856',
+        primaryTextColor: '#e6eaf0',
+        textColor: '#e6eaf0',
+        titleColor: '#e6eaf0',
+        lineColor: '#8b95a3',
+        edgeLabelBackground: '#131820',
+        secondaryColor: '#161c24',
+        tertiaryColor: '#12161d',
+        clusterBkg: '#151a22',
+        clusterBorder: '#2a323d',
+        noteBkgColor: '#1b212b',
+        noteTextColor: '#e6eaf0',
+        noteBorderColor: '#3d4856'
+      });
+
+      window.__setupMermaid = function (theme) {
+        if (!window.mermaid) return;
+        window.mermaid.initialize({
+          startOnLoad: false,
+          securityLevel: 'loose',
+          theme: 'base',
+          themeVariables: theme === 'dark' ? dark : light,
+          flowchart: { useMaxWidth: true }
+        });
+      };
+
+      window.__setupMermaid(document.documentElement.getAttribute('data-theme'));
+    })();
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify-mermaid@2/dist/docsify-mermaid.js"></script>
+
+  <!-- Mejoras del portal: tema, avisos GitHub, re-render de Mermaid -->
+  <script>
+    (function () {
+      'use strict';
+
+      var alertLabels = {
+        note: 'Nota',
+        tip: 'Consejo',
+        warning: 'Atención',
+        important: 'Importante',
+        caution: 'Atención'
+      };
+
+      function currentTheme() {
+        return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      }
+
+      function rerenderMermaid() {
+        if (!window.mermaid || !window.mermaid.run) return;
+        var nodes = document.querySelectorAll('.mermaid[data-src]');
+        if (!nodes.length) return;
+        Array.prototype.forEach.call(nodes, function (node) {
+          node.removeAttribute('data-processed');
+          node.textContent = node.getAttribute('data-src');
+        });
+        try {
+          window.mermaid.run({ querySelector: '.mermaid' });
+        } catch (e) {
+          /* si falla, el diagrama queda con su última versión renderizada */
+        }
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        if (document.body) document.body.classList.toggle('dark', theme === 'dark');
+        try {
+          localStorage.setItem('docs-theme', theme);
+        } catch (e) { /* almacenamiento no disponible */ }
+
+        var button = document.getElementById('theme-toggle');
+        if (button) {
+          button.setAttribute('aria-label',
+            theme === 'dark' ? 'Activar tema claro' : 'Activar tema oscuro');
+        }
+
+        if (window.__setupMermaid) window.__setupMermaid(theme);
+        rerenderMermaid();
+      }
+
+      function toggleTheme() {
+        applyTheme(currentTheme() === 'dark' ? 'light' : 'dark');
+      }
+
+      // Plugin de Docsify: conserva la fuente de los diagramas y
+      // convierte los avisos [!NOTE] / [!TIP] / [!WARNING] en bloques con estilo.
+      window.$docsify = window.$docsify || {};
+      window.$docsify.plugins = (window.$docsify.plugins || []).concat([function (hook) {
+        hook.afterEach(function (html, next) {
+          var tmp = document.createElement('div');
+          tmp.innerHTML = html;
+          Array.prototype.forEach.call(tmp.querySelectorAll('.mermaid'), function (el) {
+            if (!el.hasAttribute('data-src')) {
+              el.setAttribute('data-src', el.textContent);
+            }
+          });
+          next(tmp.innerHTML);
+        });
+
+        hook.doneEach(function () {
+          Array.prototype.forEach.call(
+            document.querySelectorAll('.markdown-section blockquote'),
+            function (bq) {
+              if (bq.classList.contains('alert')) return;
+              var first = bq.querySelector('p');
+              if (!first) return;
+              var match = first.textContent.match(/^\s*\[!(NOTE|TIP|WARNING|IMPORTANT|CAUTION)\]\s*/i);
+              if (!match) return;
+
+              var type = match[1].toLowerCase();
+              first.innerHTML = first.innerHTML
+                .replace(/\[!(NOTE|TIP|WARNING|IMPORTANT|CAUTION)\]\s*/i, '');
+              bq.classList.add('alert', 'alert-' + type);
+
+              var label = document.createElement('span');
+              label.className = 'alert-label';
+              label.textContent = alertLabels[type] || 'Nota';
+              bq.insertBefore(label, first);
+            }
+          );
+        });
+      }]);
+
+      var toggleButton = document.getElementById('theme-toggle');
+      if (toggleButton) {
+        toggleButton.addEventListener('click', toggleTheme);
+      }
+
+      // Barra de progreso de lectura. Reemplaza al plugin docsify-progress,
+      // que reescribía body.innerHTML y destruía los listeners del DOM.
+      (function () {
+        var wrap = document.createElement('div');
+        wrap.className = 'reading-progress';
+        wrap.setAttribute('aria-hidden', 'true');
+        var fill = document.createElement('div');
+        fill.className = 'reading-progress__fill';
+        wrap.appendChild(fill);
+        document.body.appendChild(wrap);
+
+        function update() {
+          var doc = document.documentElement;
+          var scrolled = window.scrollY || doc.scrollTop || 0;
+          var viewport = window.innerHeight;
+          var main = document.getElementById('main');
+          var content = document.querySelector('.content');
+          var pad = content ? parseFloat(getComputedStyle(content).paddingTop) || 0 : 0;
+          var total = (main ? main.offsetHeight : doc.scrollHeight) + pad;
+          var range = total - viewport;
+          fill.style.width = (range > 0 ? Math.min(100, Math.max(0, (scrolled / range) * 100)) : 0) + '%';
+        }
+
+        window.addEventListener('scroll', update, { passive: true });
+        window.addEventListener('resize', update);
+        window.addEventListener('hashchange', function () {
+          window.setTimeout(update, 60);
+        });
+        update();
+      })();
+
+      // Sincroniza clases del body, etiquetas y Mermaid con el tema guardado.
+      applyTheme(currentTheme());
+    })();
+  </script>
+
+  <!-- Resaltado de sintaxis (Prism) -->
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-sql.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-json.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-javascript.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-bash.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-yaml.min.js"></script>
+</body>
+</html>

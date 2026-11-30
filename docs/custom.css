@@ -1,0 +1,1336 @@
+/* ==============================================================================
+   SQL vs NoSQL — Hoja de estilo del portal de documentación
+   ------------------------------------------------------------------------------
+   Identidad: "dos motores, una consola".
+   · IBM Plex (Sans / Serif / Mono): el modelo relacional nació en IBM (Codd, 1970).
+   · Tinta sobre papel, reglas de 1px, sin sombras decorativas ni degradados.
+   · Dos señales cromáticas: teal (SQL) y oxblood (NoSQL); el clúster usa tinta.
+   ============================================================================== */
+
+/* ---------------------------------------------------------------------------
+   1. Tokens
+   --------------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+
+  /* Tipografía */
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'IBM Plex Serif', Georgia, 'Times New Roman', serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Superficies */
+  --paper: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #f0f2f5;
+  --code-bg: #161a22;
+  --code-ink: #d9e0ea;
+  --code-hairline: rgba(255, 255, 255, 0.08);
+
+  /* Tinta */
+  --ink: #1d222b;
+  --ink-soft: #59636f;
+  --ink-faint: #87919e;
+  --hairline: #e0e4ea;
+  --hairline-strong: #c8cfd8;
+
+  /* Señales */
+  --sql: #0d6e68;
+  --sql-strong: #095650;
+  --sql-tint: rgba(13, 110, 104, 0.09);
+  --nosql: #93303f;
+  --nosql-strong: #76212f;
+  --nosql-tint: rgba(147, 48, 63, 0.09);
+  --cluster: #1d222b;
+  --cluster-tint: rgba(29, 34, 43, 0.07);
+  --warning: #9a5b00;
+  --warning-tint: rgba(154, 91, 0, 0.09);
+  --link: #0b5c8f;
+  --focus: #0d6e68;
+
+  /* Layout */
+  --side: 16.5rem;
+  --content-width: 780px;
+
+  --shadow-pop: 0 10px 30px -12px rgba(18, 24, 35, 0.22);
+  --radius-s: 4px;
+  --radius-m: 6px;
+  --radius-l: 10px;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --paper: #0f131a;
+  --surface: #131820;
+  --surface-2: #0c1016;
+  --code-bg: #0a0e14;
+  --code-ink: #d7dfe9;
+  --code-hairline: rgba(255, 255, 255, 0.07);
+
+  --ink: #e6eaf0;
+  --ink-soft: #9aa4b1;
+  --ink-faint: #6d7885;
+  --hairline: #232a35;
+  --hairline-strong: #36404d;
+
+  --sql: #5cb8b0;
+  --sql-strong: #82cdc7;
+  --sql-tint: rgba(92, 184, 176, 0.13);
+  --nosql: #d98b96;
+  --nosql-strong: #e7a9b2;
+  --nosql-tint: rgba(217, 139, 150, 0.13);
+  --cluster: #e6eaf0;
+  --cluster-tint: rgba(230, 234, 240, 0.09);
+  --warning: #d9a24a;
+  --warning-tint: rgba(217, 162, 74, 0.12);
+  --link: #7cc4e8;
+  --focus: #5cb8b0;
+
+  --shadow-pop: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
+}
+
+/* ---------------------------------------------------------------------------
+   2. Base y accesibilidad
+   --------------------------------------------------------------------------- */
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 1rem;
+}
+
+body {
+  margin: 0;
+  background-color: var(--paper) !important;
+  color: var(--ink) !important;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 1.75;
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+::selection {
+  background: var(--sql-tint);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--hairline-strong);
+  border-radius: 6px;
+  border: 2px solid var(--paper);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------------------------------------------------------------------------
+   3. Estructura general (sidebar + contenido)
+   --------------------------------------------------------------------------- */
+.sidebar {
+  width: var(--side) !important;
+  background: var(--surface-2) !important;
+  border-right: 1px solid var(--hairline);
+  padding: 1.25rem 0 2rem;
+  font-family: var(--font-sans);
+}
+
+.content {
+  left: var(--side) !important;
+  background: var(--surface);
+  border-left: 1px solid var(--hairline);
+}
+
+/* ---------------------------------------------------------------------------
+   4. Sidebar
+   --------------------------------------------------------------------------- */
+.sidebar .app-name {
+  padding: 0 1.25rem 0.9rem;
+  margin-bottom: 0.9rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.app-name-link {
+  font-family: var(--font-sans) !important;
+  font-size: 1rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em;
+  color: var(--ink) !important;
+}
+
+.sidebar-nav {
+  padding: 0 0.5rem;
+}
+
+.sidebar-nav p {
+  margin: 0;
+}
+
+.sidebar-nav ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sidebar-nav > ul > li {
+  margin-top: 1.15rem;
+}
+
+.sidebar-nav > ul > li:first-child {
+  margin-top: 0.25rem;
+}
+
+.sidebar-nav > ul > li > p,
+.sidebar-nav > ul > li > strong {
+  display: block;
+  padding: 0 0.75rem 0.3rem;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-faint);
+}
+
+.sidebar-nav a {
+  display: block;
+  padding: 0.36rem 0.7rem;
+  margin: 1px 0;
+  border-left: 2px solid transparent;
+  border-right: 0;
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+  color: var(--ink-soft) !important;
+  font-size: 0.865rem;
+  font-weight: 450;
+  line-height: 1.45;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.sidebar-nav a:hover {
+  color: var(--ink) !important;
+  background: rgba(125, 137, 152, 0.1);
+  text-decoration: none;
+}
+
+.sidebar-nav li.active > a {
+  color: var(--ink) !important;
+  font-weight: 600;
+  border-left-color: var(--sql);
+  border-right: 0;
+  background: var(--sql-tint);
+}
+
+/* Enlaces de subsecciones (h2 de la página activa) */
+.sidebar-nav .app-sub-sidebar,
+.sidebar-nav ul li ul {
+  padding-left: 0;
+}
+
+.sidebar-nav .app-sub-sidebar li::before {
+  content: none;
+}
+
+.sidebar-nav li > ul a {
+  padding-left: 1.55rem;
+  font-size: 0.8rem;
+  color: var(--ink-faint) !important;
+}
+
+.sidebar-nav li > ul a:hover {
+  color: var(--ink) !important;
+}
+
+/* Botón hamburguesa (móvil) */
+.sidebar-toggle {
+  background-color: transparent;
+}
+.sidebar-toggle span {
+  background-color: var(--ink-soft);
+}
+
+/* ---------------------------------------------------------------------------
+   5. Barra de navegación superior
+   --------------------------------------------------------------------------- */
+.app-nav {
+  margin: 1.15rem 2.5rem 0 0;
+  font-family: var(--font-sans);
+}
+
+.app-nav ul {
+  display: flex;
+  align-items: center;
+  gap: 1.6rem;
+}
+
+.app-nav li {
+  margin: 0;
+  position: relative;
+}
+
+.app-nav a {
+  display: inline-block;
+  padding: 0.15rem 0;
+  border-bottom: 2px solid transparent;
+  color: var(--ink-soft) !important;
+  font-size: 0.84rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.12s ease, border-color 0.12s ease;
+}
+
+.app-nav a:hover,
+.app-nav li.active a {
+  color: var(--ink) !important;
+  border-bottom-color: var(--ink);
+}
+
+.app-nav li ul {
+  display: block;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  min-width: 11rem;
+  padding: 0.4rem;
+  margin-top: 0.5rem;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-pop);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s;
+}
+
+.app-nav li:hover ul,
+.app-nav li:focus-within ul {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.app-nav li ul a {
+  display: block;
+  padding: 0.32rem 0.6rem;
+  border-bottom: none;
+  white-space: nowrap;
+}
+
+.app-nav li ul a:hover {
+  background: var(--surface-2);
+  border-radius: var(--radius-s);
+}
+
+/* ---------------------------------------------------------------------------
+   6. Contenido: tipografía y ritmo
+   --------------------------------------------------------------------------- */
+.markdown-section {
+  max-width: var(--content-width);
+  padding: 3.25rem 2.75rem 5rem;
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  line-height: 1.75;
+  color: var(--ink);
+  overflow-wrap: break-word;
+}
+
+.markdown-section h1,
+.markdown-section h2,
+.markdown-section h3,
+.markdown-section h4,
+.markdown-section h5,
+.markdown-section h6 {
+  font-family: var(--font-sans);
+  color: var(--ink);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.markdown-section h1 {
+  font-size: 2.15rem;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  margin: 0.25rem 0 1.5rem;
+}
+
+.markdown-section h2 {
+  font-size: 1.42rem;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  margin: 3rem 0 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.markdown-section h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 2.1rem 0 0.7rem;
+}
+
+.markdown-section h4 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 1.6rem 0 0.5rem;
+}
+
+/* Los encabezados de Docsify envuelven su texto en <a.anchor><span>…</span></a>.
+   vue.css pinta ese span con #34495e fijo: se anula para respetar el tema. */
+.markdown-section .anchor {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.markdown-section .anchor span {
+  color: var(--ink);
+}
+
+.markdown-section .anchor:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--hairline-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.markdown-section p {
+  margin: 0.9rem 0;
+  text-wrap: pretty;
+}
+
+.markdown-section strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.markdown-section em {
+  font-style: italic;
+}
+
+.markdown-section ul,
+.markdown-section ol {
+  margin: 0.9rem 0;
+  padding-left: 1.45rem;
+}
+
+.markdown-section li {
+  margin: 0.32rem 0;
+}
+
+.markdown-section li > ul,
+.markdown-section li > ol {
+  margin: 0.3rem 0;
+}
+
+.markdown-section hr {
+  height: 0;
+  margin: 3rem 0;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.markdown-section img {
+  max-width: 100%;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-m);
+}
+
+.markdown-section a {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--link) 38%, transparent);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  transition: text-decoration-color 0.12s ease;
+}
+
+.markdown-section a:hover {
+  text-decoration-color: var(--link);
+}
+
+/* ---------------------------------------------------------------------------
+   7. Tablas
+   --------------------------------------------------------------------------- */
+.markdown-section table {
+  display: table;
+  width: 100%;
+  margin: 1.5rem 0;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+}
+
+.markdown-section th {
+  padding: 0.6rem 0.85rem;
+  text-align: left;
+  vertical-align: bottom;
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--hairline-strong);
+}
+
+.markdown-section td {
+  padding: 0.6rem 0.85rem;
+  vertical-align: top;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.markdown-section tr:last-child td {
+  border-bottom: none;
+}
+
+/* Rayado sutil de filas con los tokens del tema (vue.css usa #f8f8f8 fijo,
+   que rompe el modo oscuro). */
+.markdown-section tbody tr:nth-child(even) {
+  background: var(--surface-2);
+}
+
+.markdown-section tbody tr:hover td {
+  background: var(--sql-tint);
+}
+
+/* ---------------------------------------------------------------------------
+   8. Tarjetas y cuadrículas
+   --------------------------------------------------------------------------- */
+.grid-2,
+.grid-3 {
+  display: grid;
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.grid-2 {
+  grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+}
+
+.grid-3 {
+  grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+  gap: 0.85rem;
+}
+
+.card {
+  padding: 1.05rem 1.15rem;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-left: 3px solid var(--hairline-strong);
+  border-radius: var(--radius-m);
+  transition: border-color 0.15s ease;
+}
+
+.card:has(.badge-sql) {
+  border-left-color: var(--sql);
+}
+
+.card:has(.badge-nosql) {
+  border-left-color: var(--nosql);
+}
+
+.card:has(.badge-distrib) {
+  border-left-color: var(--cluster);
+}
+
+.card:hover {
+  border-color: var(--hairline-strong);
+  border-left-color: var(--ink-faint);
+}
+
+.card:has(.badge-sql):hover {
+  border-left-color: var(--sql-strong);
+}
+
+.card:has(.badge-nosql):hover {
+  border-left-color: var(--nosql-strong);
+}
+
+.card-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+  font-family: var(--font-sans);
+  font-size: 0.96rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.card-desc {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.865rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+.card-desc a {
+  color: var(--ink);
+  text-decoration-color: var(--hairline-strong);
+}
+
+.card-desc a:hover {
+  color: var(--link);
+  text-decoration-color: var(--link);
+}
+
+/* ---------------------------------------------------------------------------
+   9. Etiquetas (badges) y claves del carril cromático
+   --------------------------------------------------------------------------- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid;
+  border-radius: var(--radius-s);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.badge-sql {
+  color: var(--sql);
+  background: var(--sql-tint);
+  border-color: color-mix(in srgb, var(--sql) 32%, transparent);
+}
+
+.badge-nosql {
+  color: var(--nosql);
+  background: var(--nosql-tint);
+  border-color: color-mix(in srgb, var(--nosql) 32%, transparent);
+}
+
+.badge-distrib {
+  color: var(--cluster);
+  background: var(--cluster-tint);
+  border-color: color-mix(in srgb, var(--cluster) 25%, transparent);
+}
+
+.key {
+  display: inline-block;
+  padding: 0.05rem 0.4rem;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.key-sql {
+  background: var(--sql);
+  color: #fff;
+}
+
+.key-nosql {
+  background: var(--nosql);
+  color: #fff;
+}
+
+/* ---------------------------------------------------------------------------
+   10. Código
+   --------------------------------------------------------------------------- */
+.markdown-section pre {
+  position: relative;
+  padding: 2.4rem 1.2rem 1.15rem;
+  margin: 1.4rem 0;
+  background: var(--code-bg) !important;
+  border: 1px solid var(--code-hairline);
+  border-radius: var(--radius-m);
+  color: var(--code-ink);
+  font-size: 0.84rem;
+  line-height: 1.65;
+  overflow: auto;
+}
+
+/* Etiqueta de lenguaje (docsify agrega data-lang al <pre>) */
+.markdown-section pre[data-lang]:not([data-lang='mermaid'])::before {
+  content: attr(data-lang);
+  position: absolute;
+  top: 0.72rem;
+  left: 1.2rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: rgba(217, 224, 234, 0.45);
+}
+
+/* vue.css duplica la etiqueta de lenguaje en pre::after: se desactiva */
+.markdown-section pre::after {
+  content: none !important;
+}
+
+.markdown-section pre code {
+  display: block;
+  padding: 0;
+  background: transparent !important;
+  border: 0;
+  color: inherit;
+  font-family: var(--font-mono) !important;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* Código en línea. Docsify marca los bloques con class="lang-*",
+   por eso el :not excluye tanto lang-* como language-*. */
+.markdown-section code:not([class*='lang']) {
+  padding: 0.08em 0.36em;
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-s);
+  color: var(--ink);
+  font-family: var(--font-mono) !important;
+  font-size: 0.82em;
+}
+
+/* Botón copiar (docsify-copy-code). El plugin inyecta su propio CSS al final
+   del <head>, por eso se usa .markdown-section para ganar en especificidad. */
+.markdown-section .docsify-copy-code-button {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.6rem;
+  padding: 0.22rem 0.55rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-s);
+  color: rgba(217, 224, 234, 0.75);
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1.6;
+  cursor: pointer;
+  opacity: 0.9;
+  transition: color 0.12s ease, border-color 0.12s ease, background-color 0.12s ease, opacity 0.12s ease;
+}
+
+.markdown-section .docsify-copy-code-button:hover,
+.markdown-section .docsify-copy-code-button:focus-visible {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.1);
+  opacity: 1;
+}
+
+.markdown-section .docsify-copy-code-button .label {
+  font-size: inherit;
+  color: inherit;
+}
+
+/* ---------------------------------------------------------------------------
+   11. Pestañas (docsify-tabs)
+   El plugin inyecta estilos en runtime con selectores [class*=…] y variables
+   --docsifytabs-*: se desactivan sus bordes y se define un estilo plano
+   con subrayado activo + panel de contenido acotado.
+   --------------------------------------------------------------------------- */
+.markdown-section {
+  --docsifytabs-margin: 1.5rem 0;
+  --docsifytabs-border-px: 0px;
+  --docsifytabs-border-radius-px: 0px;
+  --docsifytabs-tab-background: transparent;
+  --docsifytabs-tab-background--active: transparent;
+  --docsifytabs-tab-color: var(--ink-soft);
+  --docsifytabs-tab-color--active: var(--ink);
+  --docsifytabs-tab-padding: 0.45rem 0.95rem;
+  --docsifytabs-content-background: var(--surface);
+  --docsifytabs-content-padding: 1.1rem 1.2rem 0.6rem;
+}
+
+.markdown-section .docsify-tabs .docsify-tabs__tab {
+  border: 0;
+  border-bottom: 2px solid var(--hairline);
+  border-radius: 0;
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.12s ease, border-color 0.12s ease;
+}
+
+.markdown-section .docsify-tabs .docsify-tabs__tab:hover {
+  color: var(--ink);
+}
+
+.markdown-section .docsify-tabs .docsify-tabs__tab--active {
+  border-bottom-color: var(--sql);
+  border-radius: 0;
+  font-weight: 600;
+}
+
+.markdown-section .docsify-tabs .docsify-tabs__content {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-m);
+}
+
+.docsify-tabs__content h4 {
+  margin-top: 0.2rem;
+  font-size: 0.95rem;
+}
+
+/* ---------------------------------------------------------------------------
+   12. Citas y avisos
+   --------------------------------------------------------------------------- */
+.markdown-section blockquote {
+  margin: 1.4rem 0;
+  padding: 0.15rem 0 0.15rem 1.1rem;
+  border-left: 3px solid var(--hairline-strong);
+  color: var(--ink-soft);
+}
+
+.markdown-section blockquote p {
+  margin: 0.45rem 0;
+}
+
+.markdown-section blockquote strong {
+  color: var(--ink);
+}
+
+/* Avisos estilo GitHub: [!NOTE] [!TIP] [!WARNING] [!IMPORTANT] */
+.markdown-section blockquote.alert {
+  padding: 0.85rem 1.1rem 0.9rem;
+  border-left-width: 3px;
+  border-radius: 0 var(--radius-m) var(--radius-m) 0;
+  color: var(--ink);
+}
+
+.markdown-section .alert-label {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.markdown-section blockquote.alert-note,
+.markdown-section blockquote.alert-default {
+  border-left-color: var(--ink-soft);
+  background: var(--surface-2);
+}
+
+.markdown-section blockquote.alert-tip {
+  border-left-color: var(--sql);
+  background: var(--sql-tint);
+}
+
+.markdown-section blockquote.alert-tip .alert-label {
+  color: var(--sql);
+}
+
+.markdown-section blockquote.alert-warning,
+.markdown-section blockquote.alert-caution {
+  border-left-color: var(--warning);
+  background: var(--warning-tint);
+}
+
+.markdown-section blockquote.alert-warning .alert-label,
+.markdown-section blockquote.alert-caution .alert-label {
+  color: var(--warning);
+}
+
+.markdown-section blockquote.alert-important {
+  border-left-color: var(--nosql);
+  background: var(--nosql-tint);
+}
+
+.markdown-section blockquote.alert-important .alert-label {
+  color: var(--nosql);
+}
+
+.markdown-section blockquote.alert-note .alert-label {
+  color: var(--ink-soft);
+}
+
+/* ---------------------------------------------------------------------------
+   13. Diagramas Mermaid
+   --------------------------------------------------------------------------- */
+.markdown-section .mermaid {
+  margin: 1.6rem 0;
+  text-align: center;
+  overflow-x: auto;
+}
+
+.markdown-section .mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* ---------------------------------------------------------------------------
+   14. Búsqueda
+   --------------------------------------------------------------------------- */
+.search {
+  margin: 0 0.9rem 1rem;
+}
+
+.search input {
+  width: 100%;
+  padding: 0.5rem 0.75rem !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--hairline) !important;
+  border-radius: var(--radius-m) !important;
+  color: var(--ink) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 0.84rem !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.search input::placeholder {
+  color: var(--ink-faint);
+}
+
+.search input:focus {
+  border-color: var(--sql) !important;
+  box-shadow: 0 0 0 3px var(--sql-tint) !important;
+  outline: none !important;
+}
+
+.search .results-panel {
+  background: var(--surface) !important;
+  border: 1px solid var(--hairline) !important;
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-pop);
+}
+
+.search .matching-post {
+  border-bottom: 1px solid var(--hairline) !important;
+}
+
+.search .matching-post:last-child {
+  border-bottom: none !important;
+}
+
+.search p {
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+}
+
+.search p.title {
+  color: var(--ink) !important;
+  font-weight: 600;
+}
+
+.search p.empty {
+  color: var(--ink-faint) !important;
+}
+
+.search .search-keyword {
+  color: var(--sql);
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------------------
+   15. Paginación y progreso
+   --------------------------------------------------------------------------- */
+.docsify-pagination-container {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 3.25rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--hairline);
+  font-family: var(--font-sans);
+}
+
+.pagination-item {
+  max-width: 46%;
+  text-decoration: none !important;
+}
+
+.pagination-item--next {
+  margin-left: auto;
+  text-align: right;
+}
+
+.pagination-item-label {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--ink-faint);
+}
+
+.pagination-item-title {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.pagination-item:hover .pagination-item-title {
+  color: var(--link);
+}
+
+/* ---------------------------------------------------------------------------
+   16. Portada
+   --------------------------------------------------------------------------- */
+section.cover {
+  background: var(--paper) !important;
+  box-shadow: none !important;
+}
+
+/* En la portada, el navbar duplica los CTAs: se oculta */
+body:has(section.cover.show) .app-nav {
+  display: none;
+}
+
+section.cover.show ~ .sidebar,
+section.cover.show ~ .sidebar-toggle {
+  display: none !important;
+}
+
+section.cover .cover-main {
+  max-width: 1040px;
+  padding: 0 1.5rem;
+}
+
+.cover-meta {
+  margin-bottom: 1.3rem;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+section.cover h1 {
+  text-align: center;
+}
+
+section.cover .anchor span {
+  font-family: var(--font-sans);
+  font-size: clamp(2.5rem, 6vw, 3.4rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  background: none;
+  -webkit-text-fill-color: var(--ink);
+}
+
+.cover-subtitle {
+  margin: 0.35rem auto 0 !important;
+  font-family: var(--font-sans);
+  font-size: 0.98rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.cover-lead {
+  max-width: 620px;
+  margin: 1.4rem auto 0 !important;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+/* Paneles de consulta: la misma pregunta, dos lenguajes */
+.duo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem;
+  margin: 2.3rem 0 0.8rem;
+  text-align: left;
+}
+
+.duo-panel {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  background: var(--code-bg);
+  border: 1px solid var(--code-hairline);
+  border-radius: var(--radius-l);
+  overflow: hidden;
+}
+
+.duo-panel figcaption {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.9rem;
+  border-bottom: 1px solid var(--code-hairline);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: rgba(217, 224, 234, 0.62);
+}
+
+.duo-panel pre {
+  flex: 1;
+  margin: 0 !important;
+  padding: 0.95rem 1.05rem !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow: auto;
+}
+
+.duo-panel pre code {
+  font-family: var(--font-mono) !important;
+  font-size: 0.76rem !important;
+  line-height: 1.62 !important;
+  color: var(--code-ink);
+  white-space: pre;
+}
+
+.duo-caption {
+  max-width: 640px;
+  margin: 0.9rem auto 0 !important;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  color: var(--ink-faint);
+  text-align: center;
+}
+
+section.cover .cover-main > p {
+  text-align: center;
+}
+
+section.cover .cover-main > p:last-child a,
+section.cover .cover-main > p:last-child a:last-child {
+  display: inline-block;
+  margin: 0.35rem 0.25rem 0;
+  padding: 0.62rem 1.35rem;
+  background: var(--surface);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-m);
+  color: var(--ink) !important;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+section.cover .cover-main > p:last-child a:hover,
+section.cover .cover-main > p:last-child a:last-child:hover {
+  background: var(--surface);
+  border-color: var(--ink);
+  color: var(--ink) !important;
+}
+
+section.cover .cover-main > p:last-child a:first-child {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface) !important;
+}
+
+section.cover .cover-main > p:last-child a:first-child:hover {
+  background: var(--sql);
+  border-color: var(--sql);
+  color: #ffffff !important;
+}
+
+section.cover blockquote {
+  border-left: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------------------
+   17. Botón de tema (flotante, esquina inferior derecha)
+   --------------------------------------------------------------------------- */
+#theme-toggle {
+  position: fixed;
+  right: 1.1rem;
+  bottom: 1.1rem;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 50%;
+  color: var(--ink-soft);
+  cursor: pointer;
+  box-shadow: var(--shadow-pop);
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+#theme-toggle:hover {
+  color: var(--ink);
+  border-color: var(--ink-soft);
+}
+
+#theme-toggle svg {
+  width: 17px;
+  height: 17px;
+  display: block;
+}
+
+#theme-toggle .icon-sun {
+  display: none;
+}
+
+[data-theme='dark'] #theme-toggle .icon-moon {
+  display: none;
+}
+
+[data-theme='dark'] #theme-toggle .icon-sun {
+  display: block;
+}
+
+/* ---------------------------------------------------------------------------
+   18. Progreso de lectura
+   --------------------------------------------------------------------------- */
+.reading-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 999;
+  pointer-events: none;
+}
+
+.reading-progress__fill {
+  height: 100%;
+  width: 0;
+  background: var(--sql);
+  transition: width 0.15s ease;
+}
+
+/* ---------------------------------------------------------------------------
+   19. Impresión
+   --------------------------------------------------------------------------- */
+@media print {
+  .sidebar,
+  .sidebar-toggle,
+  .app-nav,
+  #theme-toggle,
+  .docsify-pagination-container,
+  .docsify-copy-code-button,
+  .search {
+    display: none !important;
+  }
+
+  .content {
+    left: 0 !important;
+    border: 0;
+  }
+
+  .markdown-section {
+    max-width: 100%;
+    padding: 0;
+  }
+
+  .markdown-section pre {
+    border: 1px solid #999;
+    background: #f5f5f5 !important;
+    color: #1a1a1a;
+  }
+
+  .markdown-section pre code {
+    color: inherit;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   20. Ajustes responsivos
+   --------------------------------------------------------------------------- */
+@media screen and (max-width: 900px) {
+  .markdown-section {
+    padding: 2.5rem 1.75rem 4rem;
+  }
+
+  .app-nav {
+    margin-right: 1.5rem;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .content {
+    left: 0 !important;
+  }
+
+  .markdown-section {
+    padding: 2.25rem 1.25rem 3.5rem;
+  }
+
+  .app-nav ul {
+    gap: 1.1rem;
+  }
+
+  .app-nav li ul {
+    right: -0.5rem;
+  }
+
+  .duo {
+    grid-template-columns: 1fr;
+  }
+
+  section.cover .cover-main {
+    padding: 0 1rem;
+  }
+
+  #theme-toggle {
+    right: 0.9rem;
+    bottom: 0.9rem;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .markdown-section h1 {
+    font-size: 1.75rem;
+  }
+
+  .markdown-section table {
+    font-size: 0.8rem;
+  }
+
+  .markdown-section th,
+  .markdown-section td {
+    padding: 0.5rem 0.6rem;
+  }
+}
