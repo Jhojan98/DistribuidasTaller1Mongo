@@ -25,6 +25,27 @@ docker compose exec -T mongo1 mongosh --quiet /work/consultas.mongodb.js
 
 Las 16 secciones del archivo corresponden, por número, a las 16 consultas de `DistribuidasTaller1/consultas.sql`: búsquedas, hobbies por estudiante, realizaciones, totales por estudiante/hobby/recompensa/fecha, promedio y filtros. La consulta 5 cuenta hobbies con al menos una realización; la 6 incluye estudiantes sin realizaciones. Las fechas se almacenan como UTC y el rango de septiembre usa límite superior exclusivo.
 
+### Otras consultas para presentar el laboratorio
+
+El guion del primer taller destacaba, entre otros, los hobbies 1, 2, 4 y 17. Las seis consultas de `consultas_nuevas.mongodb.js` se centran en los IDs 22, 24, 29, 31, 32, 37, 39 y 40: pescar en volcanes, coleccionar tréboles de mala suerte, secar la ropa en agua, llevar calculadoras a exámenes de español, darle la bendición a ateos, cepillarse con agua del inodoro, ir a la universidad con maletas de rueditas y contratar abogados para sacar las muelas del juicio. Cada uno ya tiene entre 49 y 51 realizaciones en el dataset original, por lo que **no se cambiaron las semillas** ni se alteró la comparación con el SQL.
+
+```bash
+docker compose exec -T mongo1 mongosh --quiet /work/consultas_nuevas.mongodb.js
+# Las mismas consultas desde un secundario:
+docker compose exec -T mongo2 mongosh --quiet --eval 'db.getMongo().setReadPref("secondary"); load("/work/consultas_nuevas.mongodb.js")'
+```
+
+| Consulta | Pregunta de la demostración | Qué muestra de MongoDB |
+| --- | --- | --- |
+| 1 | ¿Quién pescó en volcanes y cuándo? | Un `find` recupera fechas y recompensas embebidas sin cruces. |
+| 2 | ¿Quién combinó secar la ropa en agua con cepillarse con agua del inodoro? | `$all` busca dos hobbies dentro del mismo arreglo; hay cuatro estudiantes. |
+| 3 | ¿Cómo cambia la actividad de tres hobbies a lo largo de los meses? | `$unwind` despliega las realizaciones y `$group` calcula una serie mensual. |
+| 4 | ¿Qué estudiantes acumulan varios hobbies del conjunto elegido? | `$filter` y `$map` procesan arreglos dentro de cada documento. |
+| 5 | ¿Qué recompensas suman más entre estos hobbies? | Una agregación por realización, comparable con `GROUP BY` del SQL. |
+| 6 | ¿Cuánto lee Mongo para encontrar a quienes pescan en volcanes? | `explain` muestra el uso del índice multikey sobre `hobbies.hobby_id`. |
+
+Para mostrar un coste del modelo documental, ejecuta `docker compose exec -T mongo1 mongosh --quiet /work/experimento_modelo.mongodb.js`. El script renombra temporalmente “Pescar en volcanes” **solo en el catálogo**, imprime el nombre distinto que conservan los documentos de estudiantes y restaura el nombre original en `finally`. La prueba local encontró 29 documentos de estudiantes que habría que sincronizar si el cambio fuera permanente. Esta es una diferencia útil frente a la tabla normalizada del primer taller: el dato embebido acelera la lectura conjunta, pero una modificación del catálogo requiere actualizar sus copias.
+
 ## Experimento 1: escritura visible en otros nodos
 
 Conecta al primario `mongo1` y crea los documentos de prueba:
@@ -50,7 +71,7 @@ Mongo no necesita `ALTER TABLE`: `updateMany` agrega `pais` a los documentos. El
 
 ## Experimento 3: tolerancia a fallos
 
-Confirma `rs.status()` con los tres nodos. Ejecuta una consulta desde `mongo2` con `--readPreference secondary`. Detén `mongo3` con `docker compose stop mongo3` y repite la consulta; una escritura en `mongo1` también debe seguir funcionando después de la elección/estabilización. Detén `mongo2`: con un solo miembro no hay mayoría para elegir primario, así que las escrituras con reconocimiento de mayoría no pueden confirmarse. Restaura con `docker compose start mongo2 mongo3` y espera a que `rs.status()` marque los tres miembros sanos. Las lecturas directas a secundarios pueden seguir respondiendo sin mayoría; eso no prueba disponibilidad de escrituras.
+Confirma `rs.status()` con los tres nodos. Ejecuta una consulta desde `mongo2` usando `db.getMongo().setReadPref("secondary")`. Detén `mongo3` con `docker compose stop mongo3` y repite la consulta; una escritura en `mongo1` también debe seguir funcionando después de la elección/estabilización. Detén `mongo2`: con un solo miembro no hay mayoría para elegir primario, así que las escrituras con reconocimiento de mayoría no pueden confirmarse. Restaura con `docker compose start mongo2 mongo3` y espera a que `rs.status()` marque los tres miembros sanos. Las lecturas directas a secundarios pueden seguir respondiendo sin mayoría; eso no prueba disponibilidad de escrituras.
 
 ## Experimento 4: rendimiento
 

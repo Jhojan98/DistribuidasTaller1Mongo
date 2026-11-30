@@ -72,6 +72,7 @@ d.estudiantes.insertMany(estudiantes);
 d.hobbies.insertMany(hobbies);
 d.recompensas.insertMany(recompensas);
 d.estudiantes.createIndex({ codigo: 1 }, { unique: true });
+d.estudiantes.createIndex({ "hobbies.hobby_id": 1 });
 d.estudiantes.createIndex({ pais: 1, "hobbies.hobby_id": 1 });
 d.estudiantes.createIndex({ "hobbies.realizaciones.fecha": 1 });
 printjson({ estudiantes: d.estudiantes.countDocuments({}), hobbies: d.hobbies.countDocuments({}),
