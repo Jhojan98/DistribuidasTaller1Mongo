@@ -4,6 +4,8 @@ Este repositorio adapta el dataset y las consultas del repositorio SQL `Distribu
 
 Para el laboratorio usa el `docker-compose.yml` de esta raíz y los scripts de `mongo/`. La carpeta `docs/` contiene el portal teórico SQL/NoSQL; `docs/README.md` es su portada, no otro manual de instalación. Puedes abrirlo con `python3 -m http.server 3000 --directory docs`. Los archivos `Hobbies.sql` y `Hobbies.mongodb.js` se conservan porque el portal los cita como ejemplos del esquema anterior.
 
+El [guion de video](GUION.md) reparte una presentación de unos diez minutos entre Kevin, Jhojan y Saregom, con comandos y resultados para cada demostración.
+
 El modelo Mongo conserva `hobbies` y `recompensas` como catálogos. Cada estudiante contiene un arreglo de hobbies realizados y, dentro de cada hobby, las realizaciones con fecha y recompensa. El nombre del hobby y los datos de recompensa se duplican en los documentos para simplificar las lecturas; cambios en los catálogos requieren actualizar esas copias. Los identificadores de las cuatro entidades siguen siendo los del SQL.
 
 ## Arranque
