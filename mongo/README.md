@@ -15,7 +15,7 @@ docker compose exec -T mongo1 mongosh --quiet --eval 'while (!db.hello().isWrita
 docker compose exec -T mongo1 mongosh --quiet /work/cargar_datos.mongodb.js
 ```
 
-El script de carga elimina y vuelve a crear **solo** `estudiantes`, `hobbies` y `recompensas` de la base `hobbies_mongo`; úsalo para reiniciar los experimentos. El Compose incluye `mongo_single` en el puerto 27021 para comparar rendimiento con una instancia independiente. No ejecutes al mismo tiempo el Compose antiguo de la carpeta raíz `Hobbies`: también ocupa el puerto 27018. Los volúmenes de este Compose son independientes y no se suben a Git.
+El script de carga elimina y vuelve a crear **solo** `estudiantes`, `hobbies` y `recompensas` de la base `hobbies_mongo`; úsalo para reiniciar los experimentos. El Compose incluye `mongo_single` en el puerto 27021 para comparar rendimiento con una instancia independiente. No ejecutes al mismo tiempo el Compose antiguo de la carpeta raíz `Hobbies`: también ocupa el puerto 27018. Los datos persistentes quedan en `mongo/runtime/`, una carpeta local ignorada por Git.
 
 ## Consultas
 
@@ -43,7 +43,7 @@ MongoDB replica desde el primario a los secundarios de forma asíncrona: si una 
 
 ```bash
 docker compose exec -T mongo1 mongosh --quiet /work/experimento_pais.mongodb.js
-docker compose exec -T mongo2 mongosh --quiet --readPreference secondary /work/consultas_pais.mongodb.js
+docker compose exec -T mongo2 mongosh --quiet /work/consultas_pais.mongodb.js
 ```
 
 Mongo no necesita `ALTER TABLE`: `updateMany` agrega `pais` a los documentos. El validador permite ese campo. `consultas_pais.mongodb.js` incluye todos los empates del hobby más popular por país, como `hobbies_por_pais.sql`. Para limpiar: `docker compose exec -T mongo1 mongosh --quiet --eval 'db.getSiblingDB("hobbies_mongo").estudiantes.updateMany({},{$unset:{pais:""}})'`.
@@ -65,3 +65,9 @@ docker compose exec -T mongo1 mongosh --quiet /work/benchmark.mongodb.js
 El script hace 5 corridas de calentamiento y 30 medidas por escenario; imprime mediana, percentil 95 y documentos examinados. Registra también hardware y versión de MongoDB. Un replica set replica datos, pero una consulta dirigida al primario no se reparte automáticamente entre nodos; no se debe presentar como mejora de rendimiento por paralelismo. Para comparar lecturas concurrentes, reparte clientes entre secundarios explícitamente y reporta también el coste de replicación de escrituras.
 
 El archivo `../Hobbies.mongodb.js` se conserva como avance histórico del esquema anterior (correo y tabla intermedia); no corresponde al dataset actual.
+
+## Verificación local (2026-11-30)
+
+Con MongoDB 8.0 se cargaron 500 estudiantes, 40 hobbies, 40 recompensas y 2.000 realizaciones. Las 16 consultas terminaron sin errores; la consulta 8 devolvió 2.000 realizaciones y un total de 582.943. La consulta 14 devolvió un promedio de 291,47 y la 15 encontró 180 realizaciones en septiembre por un total de 50.829. Los dos documentos de prueba escritos en el primario se leyeron desde ambos secundarios. Con un secundario detenido se confirmó una escritura con mayoría; con dos detenidos el miembro restante perdió el estado de primario. Tras restaurarlos, los tres miembros volvieron a `PRIMARY`/`SECONDARY` y se eliminaron los registros de prueba.
+
+La consulta 9 examinó 500 documentos en ambos escenarios. En una corrida secuencial de 30 muestras, la mediana fue 2,75 ms en la instancia independiente y 2,79 ms en el primario del replica set; el percentil 95 fue 3,52 ms y 4,18 ms, respectivamente. Son medidas locales de una sola corrida, con los dos escenarios levantados en el mismo equipo; no demuestran una ventaja general de rendimiento.

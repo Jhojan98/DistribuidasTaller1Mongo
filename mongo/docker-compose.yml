@@ -1,34 +1,29 @@
 services:
   mongo1:
-    image: mongo:7
+    image: mongo:8.0
     command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     ports: ["27018:27017"]
     volumes:
-      - mongo1_data:/data/db
+      - ./runtime/mongo1:/data/db
       - ./:/work:ro
   mongo2:
-    image: mongo:7
+    image: mongo:8.0
     command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     ports: ["27019:27017"]
     volumes:
-      - mongo2_data:/data/db
+      - ./runtime/mongo2:/data/db
       - ./:/work:ro
   mongo3:
-    image: mongo:7
+    image: mongo:8.0
     command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     ports: ["27020:27017"]
     volumes:
-      - mongo3_data:/data/db
+      - ./runtime/mongo3:/data/db
       - ./:/work:ro
   mongo_single:
-    image: mongo:7
+    image: mongo:8.0
     command: ["mongod", "--bind_ip_all"]
     ports: ["27021:27017"]
     volumes:
-      - mongo_single_data:/data/db
+      - ./runtime/mongo_single:/data/db
       - ./:/work:ro
-volumes:
-  mongo1_data:
-  mongo2_data:
-  mongo3_data:
-  mongo_single_data:

@@ -1,5 +1,6 @@
 // Ejecutar después del experimento_pais en cualquier miembro con lectura secundaria.
 const d = db.getSiblingDB("hobbies_mongo");
+db.getMongo().setReadPref("secondary");
 const popularidad = [
   { $match: { pais: { $exists: true } } },
   { $unwind: "$hobbies" },

@@ -20,7 +20,7 @@ for (let i = 0; i < 30; i++) {
   tiempos.push(Number(process.hrtime.bigint() - inicio) / 1e6);
 }
 tiempos.sort((a, b) => a - b);
-printjson({ servidor: db.hello().me, muestras: 30,
+printjson({ servidor: db.hello().me || "standalone", muestras: 30,
   mediana_ms: (tiempos[14] + tiempos[15]) / 2,
   p95_ms: tiempos[Math.ceil(0.95 * tiempos.length) - 1],
   documentos_examinados: d.estudiantes.explain("executionStats").aggregate(pipeline)
