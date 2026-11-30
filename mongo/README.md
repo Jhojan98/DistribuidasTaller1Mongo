@@ -15,7 +15,7 @@ docker compose exec -T mongo1 mongosh --quiet --eval 'while (!db.hello().isWrita
 docker compose exec -T mongo1 mongosh --quiet /work/cargar_datos.mongodb.js
 ```
 
-El script de carga elimina y vuelve a crear **solo** `estudiantes`, `hobbies` y `recompensas` de la base `hobbies_mongo`; úsalo para reiniciar los experimentos. No ejecutes al mismo tiempo el Compose antiguo de la carpeta raíz `Hobbies`: también ocupa el puerto 27018. Los volúmenes de este Compose son independientes y no se suben a Git.
+El script de carga elimina y vuelve a crear **solo** `estudiantes`, `hobbies` y `recompensas` de la base `hobbies_mongo`; úsalo para reiniciar los experimentos. El Compose incluye `mongo_single` en el puerto 27021 para comparar rendimiento con una instancia independiente. No ejecutes al mismo tiempo el Compose antiguo de la carpeta raíz `Hobbies`: también ocupa el puerto 27018. Los volúmenes de este Compose son independientes y no se suben a Git.
 
 ## Consultas
 
@@ -54,6 +54,14 @@ Confirma `rs.status()` con los tres nodos. Ejecuta una consulta desde `mongo2` c
 
 ## Experimento 4: rendimiento
 
-Compara la **misma** agregación de `consultas.mongodb.js` (por ejemplo, consulta 9) en un nodo aislado y en el replica set de tres miembros, con el mismo dataset e índices. Haz al menos 5 corridas de calentamiento y 30 medidas por escenario; anota mediana y percentil 95, hardware y versión de MongoDB. `explain("executionStats")` ayuda a registrar documentos examinados. Un replica set replica datos, pero una consulta dirigida al primario no se reparte automáticamente entre nodos; no se debe presentar como mejora de rendimiento por paralelismo. Para comparar lecturas concurrentes, reparte clientes entre secundarios explícitamente y reporta también el coste de replicación de escrituras.
+Carga el mismo dataset en la instancia independiente y ejecuta la misma consulta 9 en ambos escenarios:
+
+```bash
+docker compose exec -T mongo_single mongosh --quiet /work/cargar_datos.mongodb.js
+docker compose exec -T mongo_single mongosh --quiet /work/benchmark.mongodb.js
+docker compose exec -T mongo1 mongosh --quiet /work/benchmark.mongodb.js
+```
+
+El script hace 5 corridas de calentamiento y 30 medidas por escenario; imprime mediana, percentil 95 y documentos examinados. Registra también hardware y versión de MongoDB. Un replica set replica datos, pero una consulta dirigida al primario no se reparte automáticamente entre nodos; no se debe presentar como mejora de rendimiento por paralelismo. Para comparar lecturas concurrentes, reparte clientes entre secundarios explícitamente y reporta también el coste de replicación de escrituras.
 
 El archivo `../Hobbies.mongodb.js` se conserva como avance histórico del esquema anterior (correo y tabla intermedia); no corresponde al dataset actual.
