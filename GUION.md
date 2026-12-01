@@ -1,87 +1,101 @@
-# Guion: del taller SQL a MongoDB
+# Guion: MongoDB distribuido con el caso Hobbies
 
-**Duración objetivo: 10 minutos.** Presentan **Kevin, Jhojan y Saregom**, los mismos integrantes del primer taller. Las frases entre `>` son para decir en voz alta; las indicaciones entre corchetes son acciones de pantalla. Los tiempos incluyen las pausas para mostrar resultados.
+**Duración objetivo: menos de 8 minutos.** Presentan **Kevin, Jhojan y Saregom**. Las frases entre `>` son para decir en voz alta; las indicaciones entre corchetes son acciones de pantalla. Habla sencillo: cada idea sale de un comando y su resultado, sin teoría de más.
 
-| Tiempo | Presenta | En pantalla | Idea nueva |
+| Tiempo | Presenta | En pantalla | Idea |
 | --- | --- | --- | --- |
-| 0:00–3:20 | Kevin | Documento y consultas de hobbies | Datos embebidos y búsqueda en arreglos |
-| 3:20–6:40 | Jhojan | Índice, catálogo y nodos | Coste de duplicar datos; primario y secundarios |
-| 6:40–10:00 | Saregom | Agregación y benchmark | Qué mide Mongo y qué no demuestra un replica set |
+| 0:00–1:40 | Kevin | Los nodos y Exp. 1 | Cómo creamos el replica set; replicación de escritura |
+| 1:40–3:40 | Jhojan | Exp. 2 y Exp. 3 | Documentos flexibles; cambio de primario y quórum |
+| 3:40–6:30 | Saregom | Exp. 4 y conclusiones | Rendimiento en paralelo; cierre |
 
 ## Preparación antes de grabar
 
-Desde la raíz del repositorio, ejecutar `docker compose up -d`. Si la base no está cargada, seguir el apartado **Arranque** del [README](README.md). Verificar que haya 500 estudiantes en `mongo1` y en `mongo_single`; si hace falta, cargar cada uno con `/work/cargar_datos.mongodb.js`. Dejar abiertas dos terminales (primario y secundario), el archivo `mongo/consultas_nuevas.mongodb.js` y este guion. **No usar** `Hobbies.mongodb.js`: es el ejemplo histórico de otro esquema. Las mediciones del benchmark pueden variar; leer los valores que salgan durante la grabación.
-
-Comandos que se usarán, en orden:
+Desde la raíz del repositorio ejecutar `docker compose up -d`. Si la base no está cargada, seguir el apartado **Arranque** del [README](README.md) (iniciar réplica, cargar datos en `mongo1` y también en `mongo_single`). Comprobar que `mongo1` sea primario:
 
 ```bash
-# Kevin: un documento completo y una combinación de hobbies
-docker compose exec -T mongo1 mongosh --quiet --eval 'const d=db.getSiblingDB("hobbies_mongo"); printjson(d.estudiantes.findOne({"hobbies.hobby_id":22},{nombre:1,hobbies:{$elemMatch:{hobby_id:22}}}))'
-docker compose exec -T mongo1 mongosh --quiet --eval 'printjson(db.getSiblingDB("hobbies_mongo").estudiantes.find({"hobbies.hobby_id":{$all:[29,37]}},{_id:0,nombre:1}).toArray())'
-
-# Jhojan: índice, coste de duplicar un nombre y lectura desde un secundario
-docker compose exec -T mongo1 mongosh --quiet --eval 'const e=db.getSiblingDB("hobbies_mongo").estudiantes.find({"hobbies.hobby_id":22}).explain("executionStats"); printjson({indice:e.queryPlanner.winningPlan.inputStage.indexName,multikey:e.queryPlanner.winningPlan.inputStage.isMultiKey,documentos:e.executionStats.totalDocsExamined})'
-docker compose exec -T mongo1 mongosh --quiet /work/experimento_modelo.mongodb.js
-docker compose exec -T mongo2 mongosh --quiet --eval 'db.getMongo().setReadPref("secondary"); const d=db.getSiblingDB("hobbies_mongo"); printjson({secundario:db.hello().secondary,estudiantes:d.estudiantes.countDocuments({}),hobby:d.hobbies.findOne({_id:22}).nombre})'
-
-# Saregom: agregaciones, luego la misma consulta medida en dos escenarios
-docker compose exec -T mongo1 mongosh --quiet /work/consultas_nuevas.mongodb.js
-docker compose exec -T mongo_single mongosh --quiet /work/benchmark.mongodb.js
-docker compose exec -T mongo1 mongosh --quiet /work/benchmark.mongodb.js
+docker compose exec mongo1 mongosh --quiet --eval "rs.status().members.map(m => ({ name: m.name, state: m.stateStr }))"
 ```
 
-El comando de `consultas_nuevas.mongodb.js` imprime seis secciones. Para el video, enfocar la **3** (actividad por mes), la **5** (recompensas de los hobbies nuevos) y la **6** (plan del índice); no leer las 500 líneas de salida. El experimento de Jhojan restaura automáticamente el nombre del catálogo al terminar.
+Dejar abiertas **tres terminales de mongosh**, una por nodo (mongo1, mongo2, mongo3), ya dentro de `hobbies_mongo` con `use hobbies_mongo`. Tener a mano una terminal del sistema para `docker compose stop/start`. Los comandos están en el README listos para copiar y pegar; úsalos tal cual. Los tiempos del Exp. 4 cambian entre ensayos: leer los números que salgan en pantalla.
 
-## 0:00–3:20 · Kevin: ahora el estudiante es un documento
+## 0:00–1:40 · Kevin: los nodos y la replicación de escritura
 
-**0:00–0:40 · Entrada.** [Mostrar por tres segundos una tabla y luego un documento Mongo, sin repetir la introducción a bases distribuidas.]
+**0:00–0:55 · Entrada.** [Mostrar el `docker-compose.yml` o un diagrama de los cuatro contenedores y luego la tabla comparativa del README.]
 
-> Hola, somos Kevin, Jhojan y Saregom. En el primer taller usamos CockroachDB para comprobar cómo se comportaban varios nodos con tablas SQL. Esta vez conservamos el caso de estudio Hobbies y los mismos datos, pero cambiamos el modelo: vamos a ver qué preguntas son más directas con documentos, qué problema aparece cuando duplicamos información y cómo se comportan los nodos de MongoDB. No vamos a repetir la teoría del clúster; cada idea saldrá de una consulta o una prueba.
+> Hola, somos Kevin, Jhojan y Saregom. En el primer taller montamos un clúster con CockroachDB; ahora repetimos el mismo caso de estudio, con los mismos datos, pero sobre MongoDB.
 
-**0:40–1:30 · Mostrar la estructura.** [Abrir `mongo/cargar_datos.mongodb.js` o un documento de `estudiantes`. Señalar `hobbies` y, dentro, `realizaciones`.]
+> Para crear los nodos levantamos cuatro contenedores con Docker. Tres de ellos (mongo1, mongo2 y mongo3) forman el grupo distribuido o replicas y ellos mismos se organizan: eligen quién manda. El cuarto contenedor, mongo_single, queda suelto, fuera del grupo, y lo usaremos al final solo para comparar rendimiento.
 
-> En SQL teníamos cuatro tablas: estudiantes, hobbies, recompensas y realizaciones. Aquí tenemos tres colecciones: estudiantes, hobbies y recompensas. Las 2.000 realizaciones siguen existiendo, pero están dentro de los documentos de estudiantes. Cada hobby realizado incluye sus fechas y el valor de su recompensa. Por eso no digamos que tenemos 2.580 documentos: son 500 estudiantes y dos catálogos de 40 documentos cada uno, con la actividad anidada. No cambiamos los CSV del taller anterior, así que podemos comparar el mismo conjunto de datos.
+> La clave es cómo se reparten el trabajo. En esta replica los tres nodos guardan **la misma copia completa** de la base de datos; no se parten la información entre ellos. De esos tres, MongoDB elige **uno solo como primario**, y los otros dos quedan como secundarios. El primario es el único que recibe las escrituras y los secundarios copian de forma automática todo lo que escribe el primario, y sirven para leer.
 
-**1:30–2:25 · Una historia sin cruces.** [Ejecutar el primer comando de Kevin. Resaltar a Andrea, “Pescar en volcanes”, las tres fechas y “anzuelos a prueba de lava”.]
+**0:55–1:40 · Experimento 1: replicación de escritura.** [Terminal 1 = mongo1. Insertar el estudiante de 100 años.]
 
-> Aquí aparece Andrea Gómez Medina. En un solo resultado vemos que pescó en volcanes tres veces: en febrero, agosto y octubre; también aparece la recompensa de cada realización. En la versión relacional tendríamos que recomponer esta vista con estudiantes, realizaciones, hobbies y recompensas. En MongoDB basta buscar el elemento del arreglo que nos interesa. Eso hace cómoda la lectura de la historia de una persona, siempre que aceptemos guardar algunas copias de los datos de los catálogos.
+> En el primer experimento queremos comprobar la replicación: que un dato escrito solo en el primario aparezca también en los secundarios. Para eso escribo en mongo1 un estudiante nuevo de cien años.
 
-**2:25–3:20 · Combinación inesperada.** [Ejecutar el segundo comando. Señalar `$all: [29,37]` y los cuatro nombres, sin leerlos todos.]
+```javascript
+db.estudiantes.insertOne({ _id: 9999, nombre: "Matusalen Perez", edad: 100, codigo: "99999999999", hobbies: [{ hobby_id: 1, nombre: "Hacer serenatas a sordos", realizaciones: [] }] })
+```
 
-> Probemos una pregunta nueva: ¿quién secó la ropa en agua y también se cepilló con agua del inodoro? Con `$all` pedimos que ambos identificadores aparezcan en el arreglo del mismo estudiante. Salen cuatro personas. Estos hobbies no eran los protagonistas del video anterior; el dataset ya los tenía. La consulta es corta porque la combinación pertenece a un solo documento. Jhojan va a mostrar qué pasa cuando un dato que guardamos dentro de esos documentos cambia en el catálogo.
+[Terminal 2 = mongo2. Lanzar el top 3 de estudiantes más viejos del README.]
 
-## 3:20–6:40 · Jhojan: rapidez de lectura y coste de actualización
+> Ahora desde mongo2, leo el top tres de estudiantes más viejos. Como el nuevo estudiante tiene cien años, sale de primero.
 
-**3:20–4:10 · Índice de arreglo.** [Ejecutar el comando `explain`. Mostrar `hobbies.hobby_id_1`, `multikey: true` y el conteo.]
+[Terminal 3 = mongo3. La misma consulta.]
 
-> Buscamos “Pescar en volcanes” por un campo que está dentro de un arreglo. MongoDB creó un índice multikey para ese campo. El plan usa ese índice y, con este dataset, examina 29 documentos de estudiantes. El punto no es memorizar el tiempo de una consulta pequeña, sino ver que el motor puede localizar elementos de arreglos sin revisar los 500 estudiantes. El documento sigue siendo la unidad que recibimos cuando queremos ver el historial completo.
+> Y desde mongo3 aparece igual. El punto es este: escribimos en un solo nodo, el primario, y el dato llegó solo a los otros dos. MongoDB replica las escrituras del primario a los secundarios de forma automática.
 
-**4:10–5:25 · Renombrar un hobby.** [Ejecutar `experimento_modelo.mongodb.js`. Mantener en pantalla los tres estados: antes, catálogo cambiado, restaurado.]
+[Terminal 1 = mongo1. Borrar el estudiante de prueba con `deleteOne({ _id: 9999 })`.]
 
-> Ahora renombro “Pescar en volcanes” solo en el catálogo. Miren las dos líneas: el catálogo ya dice “renombrado”, pero la copia guardada con Andrea sigue diciendo “Pescar en volcanes”. Hay 29 documentos de estudiantes con ese hobby. Si el nuevo nombre fuera definitivo, tendríamos que sincronizarlos. El script devuelve el catálogo a su nombre original al terminar, así que la demostración no deja datos inconsistentes. En SQL, cuando el nombre vive en una sola fila de HOBBY y las realizaciones guardan su identificador, actualizar esa fila evita este trabajo adicional. El documento nos facilita la lectura conjunta; actualizar datos compartidos exige disciplina.
+## 1:40–3:40 · Jhojan: documentos flexibles y cambio de primario
 
-**5:25–6:40 · Roles diferentes en el clúster.** [Mostrar `db.hello()` en `mongo1` y ejecutar el comando de `mongo2`. Señalar `secundario: true` y `estudiantes: 500`.]
+**1:40–2:30 · Experimento 2: flexibilidad de los documentos.** [Terminal 1 = mongo1. Los dos `updateOne` del README.]
 
-> En CockroachDB escribíamos en cualquiera de los nodos. Este replica set funciona de otra manera: `mongo1` es el primario y `mongo2` y `mongo3` son secundarios. En pantalla consulto desde `mongo2` con preferencia de lectura secundaria y aparecen los 500 estudiantes y el nombre restaurado. Las escrituras normales se envían al primario; después se replican a los otros miembros. Esa copia puede tardar un instante en ponerse al día, así que una lectura inmediata desde un secundario puede ver un estado anterior. La prueba de apagar nodos ya la hicimos en el primer video; aquí lo importante es que la distribución tiene roles y consecuencias distintas para leer y escribir.
+> En el segundo experimento vamos a ver la flexibilidad de los documentos de MongoDB: la libertad de agregar campos a unos estudiantes sin tocar a los demás. En SQL, para guardar un dato nuevo como la película favorita, tendríamos que agregar una columna a toda la tabla, y esa columna quedaría vacía para los quinientos estudiantes. En MongoDB cada documento es independiente: le agrego los campos de película favorita solo a Paula y a Catalina, y los demás ni se enteran.
 
-## 6:40–10:00 · Saregom: agregaciones y medición honesta
+[Terminal 2 = mongo2. Lanzar el top 3 por dinero del README.]
 
-**6:40–7:45 · Preguntas nuevas.** [Ejecutar `consultas_nuevas.mongodb.js`; desplazarse a las secciones 3 y 5. Elegir una fila de cada una.]
+> Desde otro nodo consulto el top tres de estudiantes que más dinero ganaron, que es la suma del valor de sus recompensas. Resulta que Paula y Catalina son justo las dos que más ganaron, así que salen de primeras con sus campos nuevos de película a la vista. El tercer estudiante no tiene esos campos, y eso está bien: en una misma colección pueden convivir documentos con distinta forma. Eso es la flexibilidad del modelo de documentos, algo que una tabla SQL rígida no permite.
 
-> Para cerrar, miremos preguntas que no salían del ranking general del taller anterior. La sección tres agrupa por mes tres hobbies: pescar en volcanes, cepillarse con agua del inodoro e ir a la universidad con maletas de rueditas. MongoDB primero despliega los arreglos de hobbies y realizaciones con `$unwind`, y luego agrupa con `$group`. La sección cinco suma las recompensas de ocho hobbies distintos. Esto muestra el otro lado del modelo embebido: leer la historia de una persona es directo, pero para comparar todas las realizaciones volvemos a desplegar y agrupar datos. No es que MongoDB no pueda hacer análisis; cambia la forma de escribirlo y el trabajo que hace cada consulta.
+[Terminal 1 = mongo1. Limpiar con el `updateMany ... $unset` del README.]
 
-**7:45–9:00 · Un nodo frente a tres.** [Ejecutar los dos comandos `benchmark.mongodb.js`, uno después del otro. Mostrar `muestras`, mediana, percentil 95 y `documentos_examinados`.]
+**2:30–3:40 · Experimento 3: cambio de rol y quórum.** [Mostrar `rs.status()...` con mongo1 como PRIMARY. Terminal del sistema: `docker compose stop mongo1`.]
 
-> En el primer video medimos CockroachDB con una consulta pesada y mostramos una pequeña diferencia entre uno y tres nodos. Aquí usamos la misma consulta de recompensas por estudiante en dos despliegues Mongo: una instancia independiente y un replica set de tres miembros. El script hace cinco corridas de calentamiento y treinta mediciones. Lean los números de esta ejecución; pueden cambiar entre ensayos. En nuestra verificación anterior, ambas medianas rondaron los tres milisegundos y cada consulta examinó 500 estudiantes. Un replica set mantiene copias y permite elegir dónde leer, pero una consulta enviada al primario no se reparte automáticamente entre los tres nodos. Por eso un resultado parecido no significa que los secundarios estén acelerando esa consulta.
+> El tercer experimento prueba la tolerancia a fallos: qué pasa cuando se cae el primario y hasta dónde aguanta el clúster. Primero confirmo que mongo1 es el primario, y lo apago para simular que se nos cae el nodo principal.
 
-**9:00–9:40 · Qué sí aprendimos.** [Volver a tres capturas: documento de Andrea, nombres distintos del experimento y resultado del secundario.]
+[Terminal 2 = mongo2. Repetir el mapa de roles.]
 
-> La primera captura resume la ventaja del documento: una persona, sus hobbies y sus realizaciones se leen juntos. La segunda muestra el coste: un nombre duplicado puede quedar desactualizado en varios documentos. La tercera muestra la arquitectura: existe un primario para escribir y secundarios que también pueden servir lecturas. Las consultas por mes y recompensas nos recuerdan que, cuando la pregunta abarca a todos los estudiantes, necesitamos una agregación. Cada elección de modelo favorece unas preguntas y complica otras.
+> Al quedarse sin primario, los nodos vivos votan y eligen uno nuevo: miro los roles desde mongo2 y veo que ahora mongo2 es el primario. Esa elección solo puede ocurrir si hay mayoría de nodos vivos; con dos de tres todavía la hay, así que el clúster sigue aceptando escrituras. Inserto un hobby nuevo y funciona.
 
-**9:40–10:00 · Cierre.** [Mostrar el repositorio y los nombres de los tres.]
+```javascript
+db.hobbies.insertOne({ _id: 101, nombre: "Coleccionar agua de streamers" })
+```
 
-> Usamos los mismos datos para que el contraste fuera visible, sin inventar un dataset nuevo. El repositorio contiene las consultas, los experimentos y los pasos para repetirlos. Somos Kevin, Jhojan y Saregom. Gracias.
+[Terminal del sistema: `docker compose stop mongo3`. Terminal 2 = mongo2: mapa de roles e intento de inserción.]
+
+> Ahora apago mongo3. Queda un solo nodo, y uno solo no es mayoría. Mongo2 deja de ser primario y vuelve a secundario. Si intento insertar, falla con un error de "not primary". Sin quórum, MongoDB prefiere no escribir antes que guardar datos sin respaldo de la mayoría.
+
+[Terminal del sistema: `docker compose start mongo1 mongo3` para restaurar.]
+
+## 3:40–6:30 · Saregom: rendimiento en paralelo y cierre
+
+**3:40–5:40 · Experimento 4: nodos distribuidos vs nodo aislado.** [Explicar brevemente la consulta pesada.]
+
+> Para el último experimento aprovechamos que los secundarios también pueden atender lecturas. Usamos una consulta muy pesada: despliega las dos mil realizaciones, cruza la colección consigo misma varias veces y calcula rankings y percentiles; por eso tarda e imprime su tiempo. La idea es correrla dos veces al mismo tiempo y comparar dos escenarios.
+
+[Caso A: dos terminales, una en mongo1 y otra en mongo2, lanzar `consulta_pesada.mongodb.js` a la vez.]
+
+> Primero los nodos distribuidos: lanzo una consulta en mongo1 y otra en mongo2 a la vez. Como son dos máquinas distintas, cada una atiende una consulta y se reparten el trabajo. Anotamos los tiempos.
+
+[Caso B: dos terminales, ambas en mongo_single, lanzar la misma consulta a la vez.]
+
+> Ahora el nodo aislado: dos terminales del mismo mongo_single, las mismas dos consultas a la vez. Aquí las dos caen sobre una sola máquina y tienen que pelear por la misma CPU.
+
+> Al comparar los tiempos, las consultas sobre nodos distribuidos terminan antes que las del nodo aislado. La razón es sencilla: distribuir deja que cada nodo trabaje en paralelo, mientras que el aislado hace las dos cosas con un solo procesador. Esa es la ventaja de tener varias copias en varios nodos.
+
+**5:40–6:30 · Conclusiones.** [Mostrar la sección de conclusiones del README.]
+
+> En resumen: con la replicación escribimos en el primario y el dato aparece solo en los secundarios. Con los documentos flexibles agregamos campos a unos pocos estudiantes sin tocar a los demás. Con el quórum el clúster elige un nuevo primario mientras haya mayoría, y bloquea la escritura cuando no la hay. Y repartiendo las consultas pesadas entre nodos terminamos más rápido. Frente a CockroachDB, que reparte los datos y escribe en cualquier nodo, MongoDB replica todo en cada nodo y concentra la escritura en un primario. Cada diseño sirve para cosas distintas. Somos Kevin, Jhojan y Saregom. Gracias.
 
 ## Ensayo y recuperación
 
-Cronometrar una lectura en voz alta con los comandos ya copiados. Si se pasa de diez minutos, recortar primero la lista de hobbies de la sección 5 y las pausas entre consultas. Si `mongo1` no es primario, comprobar `rs.status()` antes de grabar; la configuración le da prioridad, pero una elección puede tardar. Si el benchmark varía, comentar las cifras de la pantalla y conservar la conclusión sobre replicación. Si se interrumpe el experimento de renombrado, comprobar `d.hobbies.findOne({_id:22})` y restaurar el nombre con `d.hobbies.updateOne({_id:22},{$set:{nombre:"Pescar en volcanes"}})` desde `mongosh` en el primario.
+Cronometrar una lectura en voz alta con los comandos ya copiados. Si se acerca a ocho minutos, recortar las pausas entre consultas del Exp. 1 y la explicación del Exp. 4. Si `mongo1` no es primario al empezar, esperar unos segundos y volver a mirar `rs.status()`. Después de apagar nodos en el Exp. 3, restaurar siempre con `docker compose start mongo1 mongo3`; si el dataset quedó modificado, recargarlo con `docker compose exec -T mongo1 mongosh --quiet /work/cargar_datos.mongodb.js`.
